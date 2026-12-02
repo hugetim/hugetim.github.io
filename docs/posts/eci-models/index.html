@@ -250,7 +250,7 @@ Figure&nbsp;1: ECIs as weighted averages of benchmarks. Dots are the ECIs indivi
 </figure>
 </div>
 <p>The effective number of benchmarks behind an ECI can be summarized as <span class="math inline">\(1 / \sum_b (\text{share}_{mb})^2\)</span>: about 7 for Claude 3.5 Sonnet and 10 for Claude Opus 5.5, whose top four benchmarks (WeirdML v3, Remote Labor Index, FrontierSWE, Furniture Assembly) carry 54% of the weight.</p>
-<p><em>Data: <a href="https://epoch.ai/benchmarks">Epoch AI Benchmarking Hub</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), as of November 28, 2026. Chart updated daily around 8am CT if relevant scores have been added to Epoch’s benchmark data hub.</em></p>
+<p><em>Data: <a href="https://epoch.ai/benchmarks">Epoch AI Benchmarking Hub</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), as of November 28, 2026. (Chart updated daily around 8am CT if relevant scores have been added to Epoch’s benchmark data hub.)</em></p>
 <script>
 // size each embedded chart to the height it reports
 window.addEventListener('message', e => {
@@ -949,7 +949,7 @@ window.addEventListener('message', e => {
 <span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a>The effective number of benchmarks behind an ECI can be summarized as $1 / \sum_b (\text{share}_{mb})^2$: about <span class="in">`{python} f"{neff('Claude 3.5 Sonnet'):.0f}"`</span> for Claude 3.5 Sonnet and <span class="in">`{python} f"{neff(opus):.0f}"`</span> for <span class="in">`{python} opus`</span>, whose top four benchmarks (<span class="in">`{python} ", ".join(nm(b) for b in opus_top4.benchmark)`</span>) carry <span class="in">`{python} f"{opus_top4.share.sum():.0%}"`</span> of the weight.</span>
 <span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a>*Data: [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), as of `{python} data_date`. Chart updated daily around 8am CT if relevant scores have been added to Epoch's benchmark data hub.*</span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a>*Data: [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), as of `{python} data_date`. (Chart updated daily around 8am CT if relevant scores have been added to Epoch's benchmark data hub.)*</span>
 <span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
