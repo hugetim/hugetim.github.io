@@ -8,7 +8,7 @@ execute:
   warning: false
 resources:
   - eci_model_panels.html
-date-modified: 2026-11-28
+date-modified: 2026-12-01
 ---
 
 ```{python}
@@ -117,7 +117,7 @@ ECIs as weighted averages of benchmarks. Dots are the ECIs individual benchmark 
 The effective number of benchmarks behind an ECI can be summarized as $1 / \sum_b (\text{share}_{mb})^2$: about `{python} f"{neff('Claude 3.5 Sonnet'):.0f}"` for Claude 3.5 Sonnet and `{python} f"{neff(opus):.0f}"` for `{python} opus`, whose top four benchmarks (`{python} ", ".join(nm(b) for b in opus_top4.benchmark)`) carry `{python} f"{opus_top4.share.sum():.0%}"` of the weight.
 
 
-*Data: [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), as of `{python} data_date`.*
+*Data: [Epoch AI Benchmarking Hub](https://epoch.ai/benchmarks) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), as of `{python} data_date`. Chart updated daily around 8am CT if relevant scores have been added to Epoch's benchmark data hub.*
 
 
 ```{=html}

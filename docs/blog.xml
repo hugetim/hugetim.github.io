@@ -42,7 +42,7 @@ Figure&nbsp;1: ECIs as weighted averages of benchmarks. Dots are the ECIs indivi
 </figure>
 </div>
 <p>The effective number of benchmarks behind an ECI can be summarized as <img src="https://latex.codecogs.com/png.latex?1%20/%20%5Csum_b%20(%5Ctext%7Bshare%7D_%7Bmb%7D)%5E2">: about 7 for Claude 3.5 Sonnet and 10 for Claude Opus 5.5, whose top four benchmarks (WeirdML v3, Remote Labor Index, FrontierSWE, Furniture Assembly) carry 54% of the weight.</p>
-<p><em>Data: <a href="https://epoch.ai/benchmarks">Epoch AI Benchmarking Hub</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), as of November 28, 2026.</em></p>
+<p><em>Data: <a href="https://epoch.ai/benchmarks">Epoch AI Benchmarking Hub</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), as of November 28, 2026. Chart updated daily around 8am CT if relevant scores have been added to Epoch’s benchmark data hub.</em></p>
 <script>
 // size each embedded chart to the height it reports
 window.addEventListener('message', e => {
