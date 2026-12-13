@@ -11,6 +11,7 @@ CL-bench,cl-bench,CL-bench,cl-bench,Miscellaneous,Long context,benchmark-creator
 CL-bench Life,cl-bench-life,CL-bench Life,cl-bench-life,Miscellaneous,Long context,benchmark-creator
 CadEval,cad-eval,CadEval,cad-eval,,Multimodal,benchmark-creator
 Chess Puzzles,chess-puzzles,Chess Puzzles,chess-puzzles,,Games,epoch-ai
+CritPt v2,critpt-v2,CritPt v2,critpt-v2,Math and science,Science,benchmark-creator
 Cybench,cybench,Cybench,cybench,,Software engineering,model-developer
 DTBench,dtbench,DTBench,dtbench,Miscellaneous,Conceptual reasoning,benchmark-creator
 DeepResearch Bench,deepresearchbench,DeepResearchBench,deepresearchbench,Agents,Long context,benchmark-creator
