@@ -1,8 +1,7 @@
 {
- "stamp": "2026-12-15_0734",
- "downloaded": "2026-12-15T07:34-06:00",
+ "stamp": "2026-12-15_1932",
+ "downloaded": "2026-12-15T19:32-06:00",
  "data_date": "2026-12-15",
- "epoch_label": "Dec. 15, 2026",
- "source": "https://epoch.ai/data/benchmark_data.zip",
- "provisional": 10
+ "epoch_label": "Dec. 16, 2026",
+ "source": "https://epoch.ai/data/benchmark_data.zip"
 }
