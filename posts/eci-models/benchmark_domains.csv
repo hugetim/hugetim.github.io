@@ -39,6 +39,7 @@ Lech Mazur Writing,lech-mazur-writing,Lech Mazur Writing,lech-mazur-writing,,Wri
 MATH level 5,math-level-5,MATH Level 5,math-level-5,Math and science,Mathematics,epoch-ai
 METR Time Horizons,metr-time-horizons,METR Time Horizons,metr-time-horizons,Agents,Software engineering; Long context,benchmark-creator
 MMLU,mmlu,MMLU,mmlu,,World knowledge,model-developer
+MazeBench,mazebench,MazeBench v1.1,mazebench,Agents,Games,benchmark-creator
 MirrorCode,mirrorcode,MirrorCode,mirrorcode,Coding,Software engineering; Agent,epoch-ai
 Mystery Game Puzzles,mystery-game-puzzles,Mystery Game Puzzles,mystery-game-puzzles,,Games,epoch-ai
 OSWorld,os-world,OS World,os-world,,Computer use; Agent,benchmark-creator
