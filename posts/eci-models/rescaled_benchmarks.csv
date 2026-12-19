@@ -6,6 +6,7 @@ FrontierMath-Tiers-1-3-v2-Private,0.0,0.95
 Chess Puzzles,0.0496,1.0
 Mystery Game Puzzles,0.0922,1.0
 ANLI,0.3333333333333333,1.0
+ARC-AGI,0.0,0.985
 ARC AI2,0.25,1.0
 BBH,0.25,1.0
 HellaSwag,0.25,1.0
@@ -15,6 +16,7 @@ PIQA,0.5,1.0
 SimpleBench,0.1666666666666666,1.0
 VPCT,0.3333333333333333,1.0
 Winogrande,0.5,1.0
+ARC-AGI-2,0.0,0.985
 LMCA,0.0,0.85
 DTBench,0.4,1.0
 Furniture Assembly,0.3,1.0
