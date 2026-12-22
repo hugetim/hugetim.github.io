@@ -21,18 +21,31 @@ Its linearized form is the Fisher information of one score,
 against [a_b mu (1 - mu)]^2 under least squares. Ct_m is close to Epoch's published ECI (a posterior mean
 that also averages over the benchmarks' uncertainty) but not equal to it; the files carry both.
 
+Censoring (Epoch's model since Dec 21, 2026; used when the fit's diagnostics.json has censor_bounds, else scores are
+clipped to 0.1%-99.9% as before): a score below 5% or above 95% enters only through P(Y < 0.05) or P(Y > 0.95), so,
+like a 0% or 100% score under XCI 0.1, it points to a range of ECIs, not one. Treated as in scripts/xci_weights.py:
+implied_ECI is the bracket (the ECI a score of exactly 5% or 95% implies: "at most" / "at least" this); reading_ECI is
+where the weighted average counts it, Ct + s / w with w the observed information -ds/dC at Ct, never short of the
+bracket (then w = s / (reading - Ct)). For every other score reading_ECI = implied_ECI.
+
 Outputs (current directory), same layout as scripts/eci_weights.py:
   eci_benchmark_weights.csv  model, date, ECI (published), Ct, benchmark, performance, phat (mu at the
-                             published ECI), implied_ECI (chat), curve_ECI (D + logit(y)/a), share, w_lin
+                             published ECI), implied_ECI (chat, or the bracket), curve_ECI (D + logit(y)/a), share,
+                             w_lin, reading_ECI, bound (0 or 1 for a score censored below or above, else blank)
   benchmark_curves_eci.csv   benchmark, mid_eci, alpha_eci, sigma, kappa, eci_at_10/25/75/90
 """
 import os
+import sys
 import numpy as np
 import pandas as pd
 from scipy.special import digamma, expit, logit, polygamma
 
-CLIP, MU_EPS = 1e-3, 1e-6  # Epoch's score clip and its clip on mu (eci.bayesian)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import censored_beta as cb  # noqa: E402
+
+CLIP, MU_EPS = 1e-3, 1e-6  # Epoch's score clip (until Dec 21, 2026) and its clip on mu (eci.bayesian)
 DATA, BAYES = os.environ["ECI_DATA"], os.environ["ECI_BAYES"]
+BD = cb.bounds_of(BAYES)  # Epoch's censoring bounds, or None for the clipped model
 
 pub = pd.read_csv(os.path.join(DATA, "eci_scores.csv"))
 edi = pd.read_csv(os.path.join(DATA, "edi_scores.csv")).rename(
@@ -48,7 +61,9 @@ assert d.kappa.notna().all(), "scores on benchmarks without curves"
 d["model"] = d["Model"]
 d = d.merge(pub[["Model", "eci", "date"]].rename(columns={"eci": "ECI"}), on="Model", how="left")
 assert d.ECI.notna().all(), "scores for models without a published ECI"
-y = d.performance.clip(CLIP, 1 - CLIP).to_numpy()
+y = d.performance.clip(*(BD or (CLIP, 1 - CLIP))).to_numpy()  # censored: the bound, whose reading is the bracket
+raw = d.performance.to_numpy(float)
+bound = cb.bound_of(raw, BD) if BD else np.full(len(d), -1)
 a, D, k = d.alpha_eci.to_numpy(), d.mid_eci.to_numpy(), d.kappa.to_numpy()
 ly = logit(y)
 
@@ -56,6 +71,11 @@ ly = logit(y)
 def score(C):
     mu = np.clip(expit(a * (C - D)), MU_EPS, 1 - MU_EPS)
     return a * mu * (1 - mu) * k * (ly - digamma(mu * k) + digamma((1 - mu) * k))
+
+
+def pull(C):
+    """Each score's d log p / dC, censored scores through their tail probability."""
+    return np.where(bound >= 0, cb.score(raw, bound, C, D, a, k, BD), score(C)) if BD else score(C)
 
 
 def bisect(f, lo, hi, n=200):
@@ -76,28 +96,41 @@ d["curve_ECI"] = D + ly / a
 
 # Ct: each model's root of the summed score
 codes, models = pd.factorize(d.model)
-tot = lambda Cm: np.bincount(codes, weights=score(Cm[codes]), minlength=len(models))
+tot = lambda Cm: np.bincount(codes, weights=pull(Cm[codes]), minlength=len(models))
 lo, hi = np.full(len(models), -1000.0), np.full(len(models), 1500.0)
 assert (tot(lo) > 0).all() and (tot(hi) < 0).all()
 Ct = bisect(tot, lo, hi)
 d["Ct"] = Ct[codes]
-s = score(d.Ct.to_numpy())
-gap = d.implied_ECI.to_numpy() - d.Ct.to_numpy()
+C = d.Ct.to_numpy()
+s = pull(C)
+reading = d.implied_ECI.to_numpy().copy()
+cen = bound >= 0
+if cen.any():
+    hh = 0.05
+    obs = -(pull(C + hh) - pull(C - hh)) / (2 * hh)
+    r = np.where(obs > 1e-12, C + s / np.where(obs > 1e-12, obs, 1.0), reading)  # no curvature: counted at the bracket
+    r = np.where(bound == 1, np.maximum(r, reading), np.minimum(r, reading))
+    # a censored score so well explained that its pull is 0 to machine precision carries no weight
+    assert (np.sign(r - C)[cen & (s != 0)] == np.sign(s)[cen & (s != 0)]).all(), "a censored score's reading is on the wrong side"
+    reading = np.where(cen, r, reading)
+d["reading_ECI"], d["bound"] = reading, np.where(cen, bound, -1)
+gap = reading - C
 mu_t = np.clip(expit(a * (d.Ct - D)), MU_EPS, 1 - MU_EPS)
 fisher = (a * mu_t * (1 - mu_t)) ** 2 * k ** 2 * (polygamma(1, mu_t * k) + polygamma(1, (1 - mu_t) * k))
 w = np.where(np.abs(gap) > 1e-7, s / np.where(np.abs(gap) > 1e-7, gap, 1.0), fisher)  # limit at chat = Ct
-assert (w > 0).all(), "non-positive exact weights"
+assert (w[~cen] > 0).all() and (w[cen] >= 0).all(), "non-positive exact weights"
 d["w_exact"], d["w_lin"] = w, fisher
 d["share"] = d.w_exact / d.groupby("model").w_exact.transform("sum")
 d["phat"] = expit(a * (d.ECI - D))
 
-recon = d.groupby("model").apply(lambda g: abs((g.share * g.implied_ECI).sum() - g.Ct.iloc[0]), include_groups=False)
+recon = d.groupby("model").apply(lambda g: abs((g.share * g.reading_ECI).sum() - g.Ct.iloc[0]), include_groups=False)
 dev = d.groupby("model").agg(Ct=("Ct", "first"), ECI=("ECI", "first"))
 dev = (dev.Ct - dev.ECI).abs()
 print(f"identity check (sum share*chat - Ct): max {recon.max():.2e}")
 print(f"|Ct - published ECI|: median {dev.median():.3f}, max {dev.max():.3f} ({dev.idxmax()})")
 
-out = d[["model", "date", "ECI", "Ct", "benchmark", "performance", "phat", "implied_ECI", "curve_ECI", "share", "w_lin"]]
+out = d[["model", "date", "ECI", "Ct", "benchmark", "performance", "phat", "implied_ECI", "curve_ECI", "share", "w_lin", "reading_ECI", "bound"]].copy()
+out["bound"] = out.bound.map({0: "0", 1: "1", -1: ""})
 out.sort_values(["date", "model", "share"], ascending=[True, True, False]).to_csv("eci_benchmark_weights.csv", index=False)
 for q in (0.1, 0.25, 0.75, 0.9):
     bc[f"eci_at_{int(q*100)}"] = bc.mid_eci + np.log(q / (1 - q)) / bc.alpha_eci

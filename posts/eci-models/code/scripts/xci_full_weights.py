@@ -29,7 +29,9 @@ xw.MU_EPS = float(json.load(open(os.path.join(XCI, "diagnostics.json"))).get("mu
 z = np.load(os.path.join(XCI, "draws.npz"))
 Mi = {m: i for i, m in enumerate(z["models"])}
 Bi = {b: j for j, b in enumerate(z["benchmarks"])}
-THIN = int(os.environ.get("ECI_FULL_THIN", "2"))  # every 2nd draw (4000 of 8000): keeps the daily build within its time limit
+# about 4,000 draws (every 2nd of 8,000 until Dec 2026; every 4th of 16,000 since the XCI fit's --min-draws 4000):
+# keeps the daily build within its time limit
+THIN = int(os.environ.get("ECI_FULL_THIN", max(1, round(len(z["eci"]) / 4000))))
 E, D, A, S, T = (z[k].astype(float)[::THIN] for k in ("eci", "edi", "slope", "sigma", "tau_b"))
 braw, dl = z["b"].astype(float)[::THIN], z["hyper_delta"].astype(float)[::THIN]
 w = pd.read_csv("eci_benchmark_weights_xci.csv")

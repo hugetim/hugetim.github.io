@@ -42,7 +42,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xci_vendor  # noqa: E402
 sys.path.insert(0, xci_vendor.ensure())  # the published XCI code at its pinned commit
 from median_table import herm_z  # noqa: E402
-from xci import kappa_formula  # noqa: E402
+try:
+    from xci import kappa_formula  # noqa: E402
+except ImportError:
+    # xci.py imports arviz and Epoch's eci package at the top for its fitting code only; kappa_formula needs neither.
+    # Where they are missing (the laptop's Python 3.10; eci-public needs 3.12), stand in empty modules so it loads.
+    import types
+    for _m in ("arviz", "eci", "eci.bayesian"):
+        sys.modules.setdefault(_m, types.ModuleType(_m))
+    for _k in ("DEFAULT_ANCHOR_ECI_HIGH", "DEFAULT_ANCHOR_ECI_LOW", "DEFAULT_ANCHOR_MODEL_HIGH", "DEFAULT_ANCHOR_MODEL_LOW"):
+        setattr(sys.modules["eci.bayesian"], _k, None)
+    from xci import kappa_formula  # noqa: E402
 
 MU_EPS, H = 1e-6, 1e-4  # clip on mu (set from the fit by curves(): Epoch's 1e-6, XCI v0.1 1e-12); step in C (ECI points)
 
@@ -87,7 +97,15 @@ def loglik(y, C, D, a, sig, g, dl, bound=None):
 def score_fn(y, C, D, a, sig, g, dl, interior=False):
     """d log p / dC by central differences; interior=True scores y as a density even at 0 or 1 (for the brackets)."""
     kw = {"bound": 1} if interior else {}
-    return (loglik(y, C + H, D, a, sig, g, dl, **kw) - loglik(y, C - H, D, a, sig, g, dl, **kw)) / (2 * H)
+    s = (loglik(y, C + H, D, a, sig, g, dl, **kw) - loglik(y, C - H, D, a, sig, g, dl, **kw)) / (2 * H)
+    if interior:
+        return s
+    # A censored score far from its curve: its probability underflows to 0 at both C +/- H, so the difference is
+    # -inf - -inf = NaN. Its pull there is unbounded in the score's own direction (a 100% score always pulls up, a 0%
+    # down), so count it as a large pull that way: it only matters for bracketing Ct, never at Ct itself (Dec 8, 2026:
+    # OTIS Mock AIME's 100% for Qwen3.8 Max (0902) at 60 points below its XCI).
+    y, s = np.broadcast_arrays(np.asarray(y, float), s)
+    return np.where(np.isnan(s) & (y >= 1), 1e6, np.where(np.isnan(s) & (y <= 0), -1e6, s))
 
 
 def bisect(f, lo, hi, n=80):

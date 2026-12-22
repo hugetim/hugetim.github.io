@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from _style import HEAD
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-w = pd.read_csv("eci_benchmark_weights.csv", parse_dates=["date"])
+w = pd.read_csv("eci_benchmark_weights.csv", parse_dates=["date"], dtype={"bound": str})
 if os.path.exists("eci_full_weights.csv"):  # full-refit weights (scripts/eci_full_weights.py): the bars' ticks
     w = w.merge(pd.read_csv("eci_full_weights.csv"), on=["model", "benchmark"], how="left")
 bc = pd.read_csv("benchmark_curves_eci.csv").set_index("benchmark")
@@ -80,7 +80,12 @@ for b in used:
                 "k": round(float(bc.loc[b, "kappa"]), 4) if "kappa" in bc.columns else 0,
                 "s": round(float(bc.loc[b, "sigma"]), 4) if "sigma" in bc.columns else None,  # sigma_b (hover on the name)
                 "rb": round(rb, 4), "c": round(c, 4)}
-RULER_P = [0.001] + [q / 10 for q in range(1, 10)] + [0.999]  # the scale's ends (Epoch's clip) and its ticks
+# Epoch's model censors scores below 5% and above 95% (since Dec 21, 2026): brackets, as for XCI 0.1's 0% and 100%
+sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
+import censored_beta  # noqa: E402
+CENS = None if SIMPLE or "bound" not in w else censored_beta.bounds_of(os.path.join(DATA, "bayes"))
+_ends = CENS or (0.001, 0.999)
+RULER_P = [_ends[0]] + [q / 10 for q in range(1, 10)] + [_ends[1]]  # the scale's ends (Epoch's bounds or clip) and its ticks
 # Post 1A's full chart (Nov 17, Tim, from the clip post's chart): its 10%-90% ticks also sit at the ECI each score
 # implies, so a dot lands on the tick of its score
 if RULER == "implied" or (not SIMPLE and "kappa" in bc.columns):
@@ -97,13 +102,20 @@ if RULER == "implied" or (not SIMPLE and "kappa" in bc.columns):
     for b, v in bench.items():
         assert v["k"] > 0, f"ECI_PANEL_RULER=implied needs the beta weights (kappa) for {b}"
         v["t"] = [round(implied_eci(p, bc.loc[b, "mid_eci"], bc.loc[b, "alpha_eci"], bc.loc[b, "kappa"]), 3) for p in RULER_P]
+if CENS:  # weight shapes: the expected information of a score under censoring, bracket to bracket, largest peak 1
+    _rib = {b: censored_beta.fisher(np.linspace(v["t"][0], v["t"][-1], RIB_N + 1), bc.loc[b, "mid_eci"], bc.loc[b, "alpha_eci"],
+                                    bc.loc[b, "kappa"], CENS) for b, v in bench.items()}
+    _rmax = max(float(x.max()) for x in _rib.values())
+    for b, v in bench.items():
+        v["rib"] = [round(float(x) / _rmax, 4) for x in _rib[b]]
 missing = [b for b in used if b not in pages.index]
 if missing:
     print("WARNING: no Epoch page mapped for:", missing, "(add them to viz/epoch_benchmark_pages.csv)")
 
 def rows_for(g, bench):
-    """One row per score: benchmark, weight share, score, dot (implied ECI, or a 0%/100% bracket under XCI 0.1), the
-    reading the weighted average uses (= the dot except for XCI 0.1's 0% and 100% scores), and the bound ('0', '1' or '')."""
+    """One row per score: benchmark, weight share, score, dot (implied ECI, or a censored score's bracket: XCI 0.1's 0%
+    and 100%, Epoch's below 5% and above 95%), the reading the weighted average uses (= the dot except for censored
+    scores), and the bound ('0', '1' or '')."""
     out = []
     for r in g.itertuples():
         rd = getattr(r, "reading_ECI", r.implied_ECI)
@@ -244,7 +256,7 @@ button{font-size:14px;padding:2px 10px}
 <div id="hdr"></div>
 <p id="info" style="font-size:13px;color:var(--text-secondary);min-height:40px">Hover over or tap a dot for the score behind it; click a benchmark name for Epoch's page on it.</p>
 <p class="foot" id="xnote" style="display:none">Under XCI v0.1, a score of 0% or 100% doesn&#39;t point to a single XCI: the higher a model&#39;s capability, the likelier a perfect score, without limit. So instead of a dot, a 100% score gets a bracket, [, at the XCI that a score just short of 100% would imply, meaning &ldquo;at least this&rdquo;; a 0% score gets ], meaning &ldquo;at most this&rdquo;. In the weighted average, such a score is still counted, at a reading beyond the model&#39;s XCI in the score&#39;s direction, marked by an open circle.</p>
-<p class="foot">&dagger; Epoch rescales this benchmark's scores before fitting: random guessing counts as 0% and, for some, a maximum below 100% counts as 100%. Scores here are the rescaled ones; hover a dot for the raw score. Data: <a href="https://epoch.ai/benchmarks" target="_blank" style="color:inherit">Epoch AI Benchmarking Hub</a><span id="pub">, __PUB__</span>__ASOF__.</p>
+__ENOTE__<p class="foot">&dagger; Epoch rescales this benchmark's scores before fitting: random guessing counts as 0% and, for some, a maximum below 100% counts as 100%. Scores here are the rescaled ones; hover a dot for the raw score. Data: <a href="https://epoch.ai/benchmarks" target="_blank" style="color:inherit">Epoch AI Benchmarking Hub</a><span id="pub">, __PUB__</span>__ASOF__.</p>
 <script>__PLOTLY__</script>
 <script>
 const EDATA=__D__,EB=__B__,XDATA=__XD__,XB=__XB__,EPH=__EPH__,XPH=__XPH__,DMAX=__DMAX__,AMAX=__AMAX__,FMAX=__FMAX__,PLO=__PLO__,PHI=__PHI__,RIB_N=__RIBN__,PAIR=__PAIR__,SIMPLE=__SIMPLE__,IMPL=__IMPL__,ORDER=__ORDER__,RANK=__RANK__,PROVN=__PROVN__,LABELS=__LABELS__;
@@ -276,7 +288,8 @@ function fill(s,d){[['Frontier',FR],['Near-frontier at release',NR]].forEach(([t
 function fillAll(){sel.innerHTML='';sel2.innerHTML='<option value="">(none)</option>';fill(sel,true);fill(sel2,false);}
 fillAll();
 /* Epoch view of the full chart: name Epoch's 0.1%-99.9% clip next to a score it moves (Tim, Nov 18); XCI 0.1 doesn't clip */
-const clipNote=p=>SIMPLE||MX?'':p>0.999+1e-9?' (clipped to 99.9%)':p<0.001-1e-9?' (clipped to 0.1%)':'';
+const CENS=__CENS__;/* Epoch's censoring bounds, or null for the clipped model */
+const clipNote=p=>SIMPLE||MX?'':CENS?(p>CENS[1]?` (censored at ${pct(CENS[1])})`:p<CENS[0]?` (censored at ${pct(CENS[0])})`:''):p>0.999+1e-9?' (clipped to 99.9%)':p<0.001-1e-9?' (clipped to 0.1%)':'';
 function scoreText(b,p){if(!adj(b))return `scored ${pct(p)}${clipNote(p)}`;
  const raw=b.rb+p*(b.c-b.rb);let s=`Epoch-adjusted score ${pct(p)}${clipNote(p)} (raw ${p<=0.0011?'at or below '+pct(b.rb):p>=0.9989&&b.c<1?'at or above '+pct(b.c):pct(raw)}`;
  const parts=[];if(b.rb>0)parts.push(`random guessing ${pct(b.rb)} counts as 0%`);if(b.c<1)parts.push(`${pct(b.c)} counts as 100%`);return s+'; '+parts.join(', ')+')';}
@@ -390,7 +403,8 @@ function choose(m,c){if(m&&DATA[m]){sel.value=m;sel2.value=c&&DATA[c]?c:'';}
  else{sel.value=FR[FR.length-1];sel2.value=FR.length>1?FR[FR.length-2]:'';}}/* default: current frontier vs the previous one */
 function setMethod(x){MX=x&&Object.keys(XDATA).length>0;DATA=MX?XDATA:EDATA;B=MX?XB:EB;lists();fillAll();
  document.getElementById('mE').setAttribute('aria-pressed',String(!MX));document.getElementById('mX').setAttribute('aria-pressed',String(MX));
- document.getElementById('pub').style.display=MX?'none':'';document.getElementById('xnote').style.display=MX?'':'none';}
+ document.getElementById('pub').style.display=MX?'none':'';document.getElementById('xnote').style.display=MX?'':'none';
+ const en=document.getElementById('enote');if(en)en.style.display=MX?'none':'';}
 if(Object.keys(XDATA).length&&!SIMPLE){document.getElementById('mth').style.display='';
  document.getElementById('mE').onclick=()=>{if(!MX)return;const m=sel.value,c=sel2.value;setMethod(false);choose(m,c);renderAll();};
  document.getElementById('mX').onclick=()=>{if(MX)return;const m=sel.value,c=sel2.value;setMethod(true);choose(m,c);renderAll();};}
@@ -429,8 +443,13 @@ if ORDER == "custom":
     RANK = {b: i for i, b in enumerate(_o)}
 for k, v in {"__D__": json.dumps(data), "__B__": json.dumps(bench), "__XD__": json.dumps(XDATA), "__XB__": json.dumps(XB), "__EPH__": json.dumps(EPH), "__XPH__": json.dumps(XPH), "__DMAX__": str(DMAX), "__AMAX__": str(AMAX), "__FMAX__": repr(FMAX),
              "__PAIR__": json.dumps(PAIR), "__LABELS__": json.dumps(LABELS), "__SIMPLE__": "true" if SIMPLE else "false", "__IMPL__": "true" if RULER == "implied" else "false", "__ORDER__": json.dumps(ORDER), "__RANK__": json.dumps(RANK),
-             "__PLO__": str(P_LO), "__PROVN__": str(int(PROV)), "__PUB__": f"provisional ECI, incl. {PROV} scores Epoch hasn&#39;t folded in yet" if PROV else "ECI as published", "__ASOF__": f" (data as of {pd.Timestamp(DATA_DATE):%b %-d, %Y})" if DATA_DATE else "", "__PHI__": str(P_HI), "__RIBN__": str(RIB_N)}.items():
+             "__PLO__": str(P_LO), "__PROVN__": str(int(PROV)), "__PUB__": f"provisional ECI, incl. {PROV} score{'s' if PROV != 1 else ''} Epoch hasn&#39;t folded in yet" if PROV else "ECI as published", "__ASOF__": f" (data as of {pd.Timestamp(DATA_DATE):%b %-d, %Y})" if DATA_DATE else "", "__PHI__": str(P_HI), "__RIBN__": str(RIB_N)}.items():
     html = html.replace(k, v)
+html = html.replace("__CENS__", json.dumps(CENS)).replace("__ENOTE__", "" if not CENS else (
+    f"<p class=\"foot\" id=\"enote\">In Epoch&#39;s model, a score below {CENS[0]:.0%} or above {CENS[1]:.0%} counts only as being below or above that bound. "
+    f"So instead of a dot, a score above {CENS[1]:.0%} gets a bracket, [, at the ECI that a score of {CENS[1]:.0%} would imply, meaning &ldquo;at least this&rdquo;; "
+    f"a score below {CENS[0]:.0%} gets ], meaning &ldquo;at most this&rdquo;. In the weighted average, such a score is still counted, at a reading beyond the "
+    "model&#39;s ECI in the score&#39;s direction, marked by an open circle.</p>\n"))
 html = html.replace("<script>__PLOTLY__</script>", "<script>" + PLOTLY.replace("</script", "<\\/script") + "</script>")
 open(OUT, "w", encoding="utf-8").write(html)
 if PAIR:  # the curves behind the chart, for a post that computes from them

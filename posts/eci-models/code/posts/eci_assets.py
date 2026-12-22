@@ -73,7 +73,7 @@ for cmd in [weights] + full + xci + xfull + ["viz/build_viz.py", "viz/build_mode
 # is not in its .qmd or in a separate repo is published with it), under its paths in this repo.
 # Not included, being available elsewhere (Tim): the daily updater, and the fits (Epoch's model, scripts/bayes_eci.py:
 # github.com/hugetim/eci-clip-replication; XCI v0.1: github.com/hugetim/xci).
-CODE_1A = ["posts/eci_assets.py", "scripts/eci_weights_beta.py", "scripts/eci_full_weights.py", "scripts/xci_weights.py",
+CODE_1A = ["posts/eci_assets.py", "scripts/eci_weights_beta.py", "scripts/censored_beta.py", "scripts/eci_full_weights.py", "scripts/xci_weights.py",
            "scripts/xci_vendor.py", "scripts/xci_full_weights.py", "viz/build_models.py", "viz/_style.py",
            "viz/benchmark_order.csv", "viz/epoch_benchmark_pages.csv"]
 for f in CODE_1A:
@@ -85,7 +85,9 @@ for f, d in (("eci_model_panels.html", A), ("eci_weight_curves.html", B)):
 
 # Files post 1A reads
 w = pd.read_csv(os.path.join(BUILD, "eci_benchmark_weights.csv"))
-w[["model", "date", "ECI", "benchmark", "performance", "implied_ECI", "share"]].to_csv(os.path.join(A, "weights.csv"), index=False)
+if "reading_ECI" not in w:  # the older least-squares weights
+    w["reading_ECI"], w["bound"] = w.implied_ECI, np.nan
+w[["model", "date", "ECI", "benchmark", "performance", "implied_ECI", "share", "reading_ECI", "bound"]].to_csv(os.path.join(A, "weights.csv"), index=False)
 eci = pd.read_csv(os.path.join(DATA, "epoch_capabilities_index", "eci_scores.csv"))
 for d in (A, B):
     eci.to_csv(os.path.join(d, "eci_scores.csv"), index=False)
@@ -100,8 +102,8 @@ shutil.copy(os.path.join(ROOT, "influence", "benchmark_domains.csv"), os.path.jo
 # (least squares: up to Epoch's small ridge term; beta: the weighted average is the model's capability given the
 # benchmarks' fitted curves, which differs slightly from Epoch's posterior mean)
 n_read = w.groupby("model").size()
-recon = w.groupby("model")[["share", "implied_ECI", "ECI"]].apply(
-    lambda x: abs((x.share * x.implied_ECI).sum() - x.ECI.iloc[0]))
+recon = w.groupby("model")[["share", "reading_ECI", "ECI"]].apply(
+    lambda x: abs((x.share * x.reading_ECI).sum() - x.ECI.iloc[0]))
 stats = pd.DataFrame([{"rate": RATE, "n_read_min": n_read.min(), "n_read_max": n_read.max(),
                        "recon_median": recon.median(), "recon_max": recon.max(), "recon_max_model": recon.idxmax(),
                        "recon_n_over_0_1": int((recon > 0.1).sum()), "method": "beta" if BETA else "least_squares"}])
@@ -112,6 +114,10 @@ if BETA:  # per-benchmark scatter around the curve, from our fit of Epoch's mode
     lo, hi = fit.loc[fit.sigma.idxmin()], fit.loc[fit.sigma.idxmax()]
     stats = stats.assign(sigma_min=lo.sigma, sigma_min_bench=lo.benchmark, sigma_max=hi.sigma, sigma_max_bench=hi.benchmark,
                          sigma_median=fit.sigma.median(), recon_max_tool=np.nan)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from censored_beta import bounds_of  # noqa: E402
+_bd = (bounds_of(BAYES) if BETA else None) or (np.nan, np.nan)  # Epoch's censoring bounds (blank: the clipped model)
+stats = stats.assign(censor_lower=_bd[0], censor_upper=_bd[1])
 # Data date: written by scripts/update_eci_posts.py; otherwise the date of the newest model in the archive
 info_path = os.path.join(DATA, "ARCHIVE_INFO.json")
 info = json.load(open(info_path)) if os.path.exists(info_path) else {}

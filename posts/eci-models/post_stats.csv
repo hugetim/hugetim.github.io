@@ -1,2 +1,2 @@
-rate,n_read_min,n_read_max,recon_median,recon_max,recon_max_model,recon_n_over_0_1,method,sigma_min,sigma_min_bench,sigma_max,sigma_max_bench,sigma_median,recon_max_tool
-14.0,4,29,0.06769347413666083,1.9575570786869605,PaLM 2-L,96,beta,0.040631626784962196,METR Time Horizons,0.17051010429443475,MirrorCode,0.08919801602351342,
+rate,n_read_min,n_read_max,recon_median,recon_max,recon_max_model,recon_n_over_0_1,method,sigma_min,sigma_min_bench,sigma_max,sigma_max_bench,sigma_median,recon_max_tool,censor_lower,censor_upper
+14.0,4,29,0.07006029873724628,2.4719602971089785,PaLM 2-L,113,beta,0.040707964772805756,METR Time Horizons,0.17113468261516426,MirrorCode,0.0959761487881536,,0.05,0.95

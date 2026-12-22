@@ -11,6 +11,7 @@ CL-bench,CL-bench,cl-bench,CL-bench
 CL-bench Life,CL-bench Life,cl-bench-life,CL-bench Life
 CadEval,CadEval,cad-eval,CadEval
 Chess Puzzles,Chess Puzzles,chess-puzzles,Chess Puzzles
+CritPt v2,CritPt v2,critpt-v2,CritPt v2
 Cybench,Cybench,cybench,Cybench
 DTBench,DTBench,dtbench,DTBench
 DeepResearch Bench,DeepResearch Bench,deepresearchbench,DeepResearch
@@ -38,6 +39,7 @@ Lech Mazur Writing,Lech Mazur Writing,lech-mazur-writing,Mazur Writing
 MATH level 5,MATH Level 5,math-level-5,MATH Level 5
 METR Time Horizons,METR Time Horizons,metr-time-horizons,METR horizons
 MMLU,MMLU,mmlu,MMLU
+MazeBench,MazeBench,mazebench,MazeBench
 MirrorCode,MirrorCode,mirrorcode,MirrorCode
 Mystery Game Puzzles,Mystery Game Puzzles,mystery-game-puzzles,Mystery Game
 OSWorld,OSWorld,os-world,OSWorld
