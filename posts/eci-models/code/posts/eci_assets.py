@@ -87,7 +87,9 @@ for f, d in (("eci_model_panels.html", A), ("eci_weight_curves.html", B)):
 w = pd.read_csv(os.path.join(BUILD, "eci_benchmark_weights.csv"))
 if "reading_ECI" not in w:  # the older least-squares weights
     w["reading_ECI"], w["bound"] = w.implied_ECI, np.nan
-w[["model", "date", "ECI", "benchmark", "performance", "implied_ECI", "share", "reading_ECI", "bound"]].to_csv(os.path.join(A, "weights.csv"), index=False)
+if "C_mean" not in w:
+    w["C_mean"] = np.nan
+w[["model", "date", "ECI", "C_mean", "benchmark", "performance", "implied_ECI", "share", "reading_ECI", "bound"]].to_csv(os.path.join(A, "weights.csv"), index=False)
 eci = pd.read_csv(os.path.join(DATA, "epoch_capabilities_index", "eci_scores.csv"))
 for d in (A, B):
     eci.to_csv(os.path.join(d, "eci_scores.csv"), index=False)

@@ -8,7 +8,7 @@ execute:
   warning: false
 resources:
   - eci_model_panels.html
-date-modified: 2026-12-22
+date-modified: 2026-12-23
 ---
 
 ```{python}
@@ -64,7 +64,7 @@ gq_94 = (0.94 - gq_rb) / (gq_c - gq_rb)
 opus = "Claude Opus 5.5"
 opus_top4 = w[w.model == opus].sort_values("share", ascending=False).head(4)
 # How far the weighted average of readings sits from the published ECI, models at 150 and above
-gm = w.groupby("model").apply(lambda g: pd.Series({"ECI": g.ECI.iloc[0], "avg": (g.share * g.reading_ECI).sum()}), include_groups=False)
+gm = w.groupby("model").apply(lambda g: pd.Series({"ECI": g.ECI.iloc[0], "avg": (g.share * g.reading_ECI).sum(), "C_mean": g.C_mean.iloc[0]}), include_groups=False)
 gm = gm[gm.ECI >= 150]
 gap150 = (gm.avg - gm.ECI).abs()
 sig_lo, sig_hi = fitb.sigma.idxmin(), fitb.sigma.idxmax()
@@ -76,7 +76,7 @@ def info_mid(s):  # a 50% score's information under Epoch's beta likelihood (foo
 checks = {
     f"Claude 3.5 Sonnet and {opus} in the data (named in the last paragraph)": {"Claude 3.5 Sonnet", opus} <= set(w.model),
     f"a few benchmarks carry much of {opus}'s weight": opus_top4.share.sum() >= 0.4,
-    "weighted averages within half a point of published ECI at 150+": gap150.max() < 0.5,
+    "mean capabilities given the curves within half a point of published ECI at 150+": (gm.C_mean - gm.ECI).abs().max() < 0.5,
     "Epoch's model censors scores below 5% and above 95%": (st.get("censor_lower"), st.get("censor_upper")) == (0.05, 0.95),
 }
 failed = [k for k, ok in checks.items() if not ok]
@@ -106,7 +106,7 @@ $$ {#eq-weight}
 
 A benchmark score counts most when the corresponding part of that benchmark's curve is steep and there is little noise. A score near the top or bottom ends of a benchmark counts for less, and one anywhere on a benchmark whose estimated curve is flat counts for little. Otherwise, the scatter $\sigma_b$ of benchmark noise runs from `{python} f"{fitb.sigma.min():.3f}"` (`{python} nm(sig_lo)`) to `{python} f"{fitb.sigma.max():.3f}"` (`{python} nm(sig_hi)`), so, other things equal, a mid-curve score on the former counts about `{python} f"{info_mid(fitb.sigma.min()) / info_mid(fitb.sigma.max()):.0f}"` times as much as one on the latter.
 
-[^exact]: @eq-weight approximates the information a score carries about $C_m$ under Epoch's likelihood, $[\alpha_b y_{mb} (1 - y_{mb})]^2 \kappa_b^2 [\psi'(y_{mb} \kappa_b) + \psi'((1 - y_{mb}) \kappa_b)]$ with $\kappa_b = 1 / (4 \sigma_b^2) - 1$ and $\psi'$ the [trigamma function](https://en.wikipedia.org/wiki/Trigamma_function). The weight shares shown in @fig-panels are exact: each is the score's pull on $C_m$ divided by its distance $\tilde{C}_{mb} - C_m$, which makes the weighted average the capability that best fits the model's scores given every benchmark's fitted curve and scatter; the expression above is their value for a score whose implied ECI is close to $C_m$. A score beyond 5% or 95% has no single $\tilde{C}_{mb}$, so it is counted at $C_m$ plus its pull divided by the rate at which that pull fades as $C_m$ moves toward it (or at the end of its range, if that is farther from $C_m$). Not included in the calculations depicted in @fig-panels is the way Epoch's ECI also averages over uncertainty in the benchmark curves, so the two differ slightly: by `{python} f"{gap150.median():.2f}"` points for the median model at ECI 150 and above, and at most `{python} f"{gap150.max():.2f}"`. (Epoch does not publish $\sigma_b$ updates, so the values here come from a refit of Epoch's [published model](https://github.com/epoch-research/eci-public), which reproduces its ECI to within sampling error.)
+[^exact]: @eq-weight approximates the information a score carries about $C_m$ under Epoch's likelihood, $[\alpha_b y_{mb} (1 - y_{mb})]^2 \kappa_b^2 [\psi'(y_{mb} \kappa_b) + \psi'((1 - y_{mb}) \kappa_b)]$ with $\kappa_b = 1 / (4 \sigma_b^2) - 1$ and $\psi'$ the [trigamma function](https://en.wikipedia.org/wiki/Trigamma_function). The weight shares shown in @fig-panels are exact: each is the score's pull on $C_m$ divided by its distance $\tilde{C}_{mb} - C_m$, which makes the weighted average the capability that best fits the model's scores given every benchmark's fitted curve and scatter; the expression above is their value for a score whose implied ECI is close to $C_m$. A score beyond 5% or 95% has no single $\tilde{C}_{mb}$, so it is counted at $C_m$ plus its pull divided by the rate at which that pull fades as $C_m$ moves toward it (or at the end of its range, if that is farther from $C_m$). Epoch's ECI is instead the average of the plausible capabilities, which is higher than the best-fitting one for a model with few scores, several of them near 100%. It also averages over uncertainty in the benchmark curves. So the two differ slightly: by `{python} f"{gap150.median():.2f}"` points for the median model at ECI 150 and above, and at most `{python} f"{gap150.max():.2f}"`. (Epoch does not publish $\sigma_b$ updates, so the values here come from a refit of Epoch's [published model](https://github.com/epoch-research/eci-public), which reproduces its ECI to within sampling error.)
 
 (The chart below can optionally display analogous measures for an alternative ECI fit, XCI v0.1 [<i class="bi bi-github"></i>](https://github.com/hugetim/xci){title="XCI v0.1 code" aria-label="XCI v0.1 code on GitHub"}. It is the [XB+ variant](https://hugetim.github.io/posts/eci-clip/#xb-median-centered-beta-with-capability-scale-noise-also) with the capability noise spread allowed to vary by benchmark, $\tau_b$.)
 

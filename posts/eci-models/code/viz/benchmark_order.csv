@@ -8,8 +8,8 @@ rank,group,subgroup,benchmark,name,difficulty
 7,Agents,computer use,The Agent Company,TheAgentCompany,146.0
 8,Software engineering,agentic software projects,PostTrainBench,PostTrainBench,174.6
 9,Software engineering,agentic software projects,FrontierSWE,FrontierSWE,165.5
-10,Software engineering,agentic software projects,MirrorCode,MirrorCode,159.8
-11,Software engineering,agentic software projects,FrontierCode,FrontierCode,163.9
+10,Software engineering,agentic software projects,FrontierCode,FrontierCode,163.9
+11,Software engineering,agentic software projects,MirrorCode,MirrorCode,159.8
 12,Software engineering,agentic software projects,GSO-Bench,GSO-Bench,159.9
 13,Software engineering,terminal and code editing,Terminal Bench,Terminal-Bench,149.5
 14,Software engineering,terminal and code editing,Aider polyglot,Aider Polyglot,138.1

@@ -242,20 +242,22 @@ button{font-size:14px;padding:2px 10px}
 .ex a{color:inherit;cursor:pointer;text-decoration:underline dotted}
 .hdr{font-size:14px;font-weight:500;margin:8px 0 0}.sub{font-size:11.5px;color:var(--text-muted);margin:0 0 2px}
 #plot a{fill:inherit}
+.head{width:fit-content;max-width:100%}/* as wide as the model menu's row, so the copy-link button ends where the right arrow does (Tim, Dec 22) */
+.top{display:flex;justify-content:space-between;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:6px 0 2px}.top .mth,.ctl2 .mth{margin:0}.ctl2 .mth button{font-size:13px}
 .foot{font-size:12px;color:var(--text-muted);margin:4px 0}
 .ctl button:disabled{opacity:.35;cursor:default}.mth{display:flex;gap:0;margin:6px 0 2px}.mth button{border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer}
 .mth button:first-child{border-radius:4px 0 0 4px}.mth button:last-child{border-radius:0 4px 4px 0;border-left:0}
 .mth button[aria-pressed=true]{background:var(--surface-1);color:var(--text-primary);font-weight:600}
 </style>
-<div class="mth" id="mth" style="display:none"><button id="mE" aria-pressed="true">Epoch ECI</button><button id="mX" aria-pressed="false" title="XCI v0.1, an extension of Epoch AI&#39;s Bayesian ECI methodology">XCI v0.1</button></div>
-<div class="ctl"><button id="prev" aria-label="Previous frontier model">&larr;</button><select id="sel" style="font-size:14px;max-width:70vw"></select><button id="next" aria-label="Next frontier model">&rarr;</button></div>
-<div class="ctl2">Compare with <select id="sel2" style="font-size:14px;max-width:60vw"><option value="">(none)</option></select><button id="share" style="font-size:12px">Copy link to this view</button></div>
+<div class="head"><div class="top"><div class="mth" id="mth" style="display:none"><button id="mE" aria-pressed="true">Epoch ECI</button><button id="mX" aria-pressed="false" title="XCI v0.1, an extension of Epoch AI&#39;s Bayesian ECI methodology">XCI v0.1</button></div><button id="share" style="font-size:12px">Copy link to this view</button></div>
+<div class="ctl"><button id="prev" aria-label="Previous frontier model">&larr;</button><select id="sel" style="font-size:14px;max-width:70vw"></select><button id="next" aria-label="Next frontier model">&rarr;</button></div></div>
+<div class="ctl2"><div class="mth" id="cmp"><button id="one" aria-pressed="false">Single model</button><button id="two" aria-pressed="true">Compare with</button></div><select id="sel2" style="font-size:14px;max-width:60vw"><option value="">(none)</option></select></div>
 <div id="gap"></div>
 <div id="plot"></div>
 <div class="legend" id="legend"></div>
 <div id="hdr"></div>
 <p id="info" style="font-size:13px;color:var(--text-secondary);min-height:40px">Hover over or tap a dot for the score behind it; click a benchmark name for Epoch's page on it.</p>
-<p class="foot" id="xnote" style="display:none">Under XCI v0.1, a score of 0% or 100% doesn&#39;t point to a single XCI: the higher a model&#39;s capability, the likelier a perfect score, without limit. So instead of a dot, a 100% score gets a bracket, [, at the XCI that a score just short of 100% would imply, meaning &ldquo;at least this&rdquo;; a 0% score gets ], meaning &ldquo;at most this&rdquo;. In the weighted average, such a score is still counted, at a reading beyond the model&#39;s XCI in the score&#39;s direction, marked by an open circle.</p>
+<p class="foot" id="xnote" style="display:none">For XCI, a score of 0% or 100% doesn&#39;t point to a single XCI: the higher a model&#39;s capability, the likelier a perfect score, without limit. So instead of a dot, a 100% score gets a bracket, [, at the XCI that a score just short of 100% would imply, meaning &ldquo;at least this&rdquo;; a 0% score gets ], meaning &ldquo;at most this&rdquo;. In the weighted average, such a score is still counted, at a reading beyond the model&#39;s XCI in the score&#39;s direction, marked by an open circle.</p>
 __ENOTE__<p class="foot">&dagger; Epoch rescales this benchmark's scores before fitting: random guessing counts as 0% and, for some, a maximum below 100% counts as 100%. Scores here are the rescaled ones; hover a dot for the raw score. Data: <a href="https://epoch.ai/benchmarks" target="_blank" style="color:inherit">Epoch AI Benchmarking Hub</a><span id="pub">, __PUB__</span>__ASOF__.</p>
 <script>__PLOTLY__</script>
 <script>
@@ -290,6 +292,8 @@ fillAll();
 /* Epoch view of the full chart: name Epoch's 0.1%-99.9% clip next to a score it moves (Tim, Nov 18); XCI 0.1 doesn't clip */
 const CENS=__CENS__;/* Epoch's censoring bounds, or null for the clipped model */
 const clipNote=p=>SIMPLE||MX?'':CENS?(p>CENS[1]?` (censored at ${pct(CENS[1])})`:p<CENS[0]?` (censored at ${pct(CENS[0])})`:''):p>0.999+1e-9?' (clipped to 99.9%)':p<0.001-1e-9?' (clipped to 0.1%)':'';
+/* a benchmark's fitted parameters: in the weight shape's hover/tap text (phones can't hover a benchmark name; Tim, Dec 22) and the name's tooltip */
+const parm=b=>[`D = ${b.D.toFixed(1)}`,`\\u03b1 = ${b.a.toFixed(3)}`,...(b.s!=null?[`\\u03c3 = ${b.s.toFixed(3)}`]:[]),...(b.tau!=null?[`\\u03c4 = ${b.tau.toFixed(2)}`]:[])].join(', ');
 function scoreText(b,p){if(!adj(b))return `scored ${pct(p)}${clipNote(p)}`;
  const raw=b.rb+p*(b.c-b.rb);let s=`Epoch-adjusted score ${pct(p)}${clipNote(p)} (raw ${p<=0.0011?'at or below '+pct(b.rb):p>=0.9989&&b.c<1?'at or above '+pct(b.c):pct(raw)}`;
  const parts=[];if(b.rb>0)parts.push(`random guessing ${pct(b.rb)} counts as 0%`);if(b.c<1)parts.push(`${pct(b.c)} counts as 100%`);return s+'; '+parts.join(', ')+')';}
@@ -307,6 +311,11 @@ function header(shown){const two=shown.length>1;document.getElementById('hdr').i
  if(SIMPLE){const sw2=(c,l)=>`<span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="${c}"/></svg><svg width="10" height="12"><line x1="5" y1="0" x2="5" y2="12" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"/></svg>${l}</span>`;
   document.getElementById('legend').innerHTML=`<span><svg width="30" height="12"><line x1="1" y1="6" x2="29" y2="6" stroke="${GREEN}"/><line x1="8" y1="3" x2="8" y2="9" stroke="${DARKG}"/><line x1="15" y1="1" x2="15" y2="11" stroke="${DARKG}"/><line x1="22" y1="3" x2="22" y2="9" stroke="${DARKG}"/></svg>Benchmark scale${IMPL?': the ECI each score implies,':''} from 0.1% to 99.9% (Epoch\\u2019s clip), with ticks at 10%, 20%, \\u2026, 90% (long tick: 50%)</span>`+shown.map((n,k)=>sw2(COL[k],n+': score on the scale (dot), ECI (dashed)')).join('');return;}
  document.getElementById('legend').innerHTML=`<span><svg width="26" height="12"><path d="M1 6 Q13 -2 25 6 Q13 14 1 6Z" fill="${GREEN}"/></svg>Benchmark weight curve</span>`+shown.map((n,k)=>sw(COL[k],two?n:`implied ${VAL()} (dot) \\u00b7 ${VAL()} (dashed) \\u00b7 weight share (bar)`)).join('');}
+/* scales of the weight and share-of-gap columns: the largest value under either method, so they stay fixed when toggling Epoch ECI / XCI (Tim, Dec 22) */
+function colMax(shown){let w=0,c=.5;[EDATA,XDATA].forEach(D=>{const mm=shown.map(n=>D[n]).filter(Boolean);
+  mm.forEach(m=>m.rows.forEach(r=>{w=Math.max(w,r[1],r.length>6?r[6]:0);}));
+  if(mm.length>1){const avg=(mm[0].eci+mm[1].eci)/2,by={};mm.forEach((m,k)=>m.rows.forEach(r=>{by[r[0]]=(by[r[0]]||0)+(k?-1:1)*r[1]*(r[4]-avg);}));
+   c=Math.max(c,...Object.values(by).map(Math.abs));}});return [w,c];}
 function render(shown){const ms=shown.map(n=>DATA[n]),two=ms.length>1;
  {/* ECI axis: just the span of the shown models' dots and ECIs, within 30 points of their ECIs; padded, on a 5-point grid */
   /* the union of the ranges both methods need (Epoch ECI and XCI 0.1), so the axis doesn't change when toggling (Tim, Nov 18) */
@@ -328,13 +337,18 @@ function render(shown){const ms=shown.map(n=>DATA[n]),two=ms.length>1;
   else{const l0=b.t?tickE(b,0):e1,l1=b.t?tickE(b,10):e9;lx.push(l0,l1,null);ly.push(i,i,null);}/* the line runs to where a 0.1% and a 99.9% score imply (XCI: 0% and 100%; Tim, Nov 18); the weight shape spans the same range; the line shows where it gets too thin to see */
   /* XCI 0.1: also ticks at 0% and 100% (the line's ends), which it scores as such; Epoch's line ends at its 0.1% / 99.9% clip, unticked (Tim, Nov 19) */
   for(let q=MX&&!SIMPLE&&b.t?0:1;q<=(MX&&!SIMPLE&&b.t?10:9);q++){const e=(SIMPLE||b.t)?tickE(b,q):eAt(b,q/10),t=q===5?.22:.11;tx.push(e,e,null);ty.push(i-t,i+t,null);}
-  hx.push(b.D);hy.push(i);ht.push(`<b>${b.name}</b>${adj(b)?' \\u2020':''}<br>`+(SIMPLE&&IMPL?`a 50% score implies ECI ${b.D.toFixed(0)}; 10% and 90% imply ${b.t[1].toFixed(0)} and ${b.t[9].toFixed(0)}`:`half solved at ${VAL()} ${b.D.toFixed(0)}; 10%\\u219290% from ${eAt(b,.1).toFixed(0)} to ${eAt(b,.9).toFixed(0)}`));});
+  /* the hover point sits at D, or, if D is off the axis or a score's dot covers it, at the clearest spot on the part of the line that shows */
+  const v0=Math.max(X0,b.t?tickE(b,0):e1),v1=Math.min(X1,b.t?tickE(b,10):e9);let hp=b.D;
+  if(!SIMPLE&&v1>v0){const px=(W-(narrow?118:210))*(two?(narrow?.5:.6):(narrow?.72:.8))/(X1-X0),at=byB[bn].filter(Boolean).flatMap(r=>[dotE(b,r),r[4]]),
+    room=x=>Math.min(...at.map(a=>Math.abs(a-x)))*px,cs=[.5,.35,.65,.2,.8].map(f=>v0+f*(v1-v0));
+   if(b.D<v0||b.D>v1||room(b.D)<16)hp=cs.find(x=>room(x)>=16)??cs.reduce((m,x)=>room(x)>room(m)?x:m);}
+  hx.push(hp);hy.push(i);ht.push(`<b>${b.name}</b>${adj(b)?' \\u2020':''}<br>`+(SIMPLE&&IMPL?`a 50% score implies ECI ${b.D.toFixed(0)}; 10% and 90% imply ${b.t[1].toFixed(0)} and ${b.t[9].toFixed(0)}`:`half solved at ${VAL()} ${b.D.toFixed(0)}; 10%\\u219290% from ${eAt(b,.1).toFixed(0)} to ${eAt(b,.9).toFixed(0)}<br>${parm(b)}`));});
  const tr=[{x:rx,y:ry,type:'scatter',mode:'lines',fill:'toself',fillcolor:GREEN,opacity:.85,line:{width:0},hoverinfo:'skip',visible:!SIMPLE},
   {x:lx,y:ly,type:'scatter',mode:'lines',line:{color:GREEN,width:1},opacity:SIMPLE?.6:.85,hoverinfo:'skip'},/* full chart: the shape's opacity, so line and shape read as one */
   {x:tx,y:ty,type:'scatter',mode:'lines',line:{color:DARKG,width:1},hoverinfo:'skip'},
   {x:hx,y:hy,type:'scatter',mode:'markers',marker:{size:14,opacity:0},text:ht,hovertemplate:'%{text}<extra></extra>'}];
  const off=two?[.14,-.14]:[0];
- const wmax=Math.max(...ms.flatMap(m=>m.rows.map(r=>Math.max(r[1],r.length>6?r[6]:0))));
+ const [wmax,cmax]=colMax(shown);
  ms.forEach((m,k)=>{const X=[],Y=[],S=[],T=[],BX=[],BY=[],BT=[],BL=[],FX=[],FY=[],K={'0':{x:[],y:[],t:[]},'1':{x:[],y:[],t:[]}},OX=[],OY=[],OT=[];
   rows.forEach((bn,i)=>{const v=byB[bn][k];if(!v)return;const b=B[bn],e=dotE(b,v),t=dotText(shown[k],bn,v),inR=e>=X0&&e<=X1,xe=Math.min(X1-.8,Math.max(X0+.8,e));
    if(v[5]&&inR&&!SIMPLE){const q=K[v[5]];q.x.push(e);q.y.push(i+off[k]);q.t.push(t);if(v[4]>=X0&&v[4]<=X1){OX.push(v[4]);OY.push(i+off[k]);OT.push(t);}}/* XCI 0.1's 0% / 100%: a bracket at the end of the ECIs the score is consistent with */
@@ -358,13 +372,11 @@ function render(shown){const ms=shown.map(n=>DATA[n]),two=ms.length>1;
   if(SIMPLE){const SX=[],SY=[],ST=[],SH=[];rows.forEach((bn,i)=>{const v=byB[bn][k];if(!v)return;const o=byB[bn][1-k],hiK=o&&v[2]>o[2];
     SX.push(k);SY.push(i);ST.push((hiK?'<b>':'')+pct(v[2])+(hiK?'</b>':''));SH.push(dotText(shown[k],bn,v));});
    tr.push({x:SX,y:SY,xaxis:'x4',type:'scatter',mode:'text',text:ST,textfont:{color:COL[k],size:narrow?11:12.5},hovertext:SH,hovertemplate:'%{hovertext}<extra></extra>'});}});
- let cmax=1;
  if(two&&!SIMPLE){const avg=(ms[0].eci+ms[1].eci)/2,CX=[],CY=[],CC=[],CT=[],CL=[];
   rows.forEach((bn,i)=>{const v=byB[bn],b=B[bn],part=k=>v[k]?v[k][1]*(v[k][4]-avg):0,c=part(0)-part(1);/* v[4]: the reading the weighted average uses */
    const line=k=>v[k]?`${shown[k]}: ${wpc(v[k][1])} weight \u00d7 (${v[k][5]?'counted as':'implied'} ${v[k][4].toFixed(1)} \u2212 midpoint ${avg.toFixed(1)}) = ${(part(k)>=0?'+':'')+part(k).toFixed(2)}`:`${shown[k]}: not scored`;
    CX.push(c);CY.push(i);CC.push(COL[c>=0?0:1]);CL.push(Math.abs(c)<.05?'':(c>0?'+':'')+c.toFixed(1));
    CT.push(`<b>${b.name}</b>: ${(c>=0?'+':'')+c.toFixed(2)} ${VAL()} toward ${shown[c>=0?0:1]}<br>${line(0)}<br>${line(1)}`);});
-  cmax=Math.max(.5,...CX.map(Math.abs));
   tr.push({x:CX,y:CY,xaxis:'x3',type:'bar',orientation:'h',width:.5,marker:{color:CC},text:CL,textposition:'outside',textfont:{size:11,color:txt},cliponaxis:false,hovertext:CT,hovertemplate:'%{hovertext}<extra></extra>'});}
  const shapes=ms.map((m,k)=>({type:'line',xref:'x',yref:'y',x0:m.eci,x1:m.eci,y0:-.6,y1:n-.4,line:{color:COL[k],width:1.5,dash:'dot'}}));
  const tick=rows.map(bn=>{const b=B[bn];return `<a href="${b.url}" target="_blank">${narrow?b.short:b.name}${adj(b)?' \\u2020':''}</a>`;});
@@ -380,27 +392,33 @@ function render(shown){const ms=shown.map(n=>DATA[n]),two=ms.length>1;
  Plotly.newPlot('plot',tr,lay,{displaylogo:false,responsive:true,displayModeBar:false});
  /* hovering a benchmark name shows its parameters (Tim, Nov 17): a native tooltip on each y-axis label */
  document.querySelectorAll('#plot .ytick text').forEach((el,i)=>{const b=B[rows[i]];if(!b)return;
-  const p=[`D = ${b.D.toFixed(1)}`,`\\u03b1 = ${b.a.toFixed(3)}`];if(b.s!=null)p.push(`\\u03c3 = ${b.s.toFixed(3)}`);if(b.tau!=null)p.push(`\\u03c4 = ${b.tau.toFixed(2)}`);
-  const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=b.name+'\\n'+p.join(', ');el.insertBefore(t,el.firstChild);});
+  const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=b.name+'\\n'+parm(b);el.insertBefore(t,el.firstChild);});
  const pl=document.getElementById('plot');pl.removeAllListeners&&pl.removeAllListeners('plotly_click');
  pl.on('plotly_click',ev=>{const p=ev.points[0];const t=p.hovertext||p.text;if(t)info.innerHTML=t;});}
 /* disable an arrow with no frontier model to step to: next at the latest frontier model, prev at the first (Tim, Nov 18) */
 function arrows(){const c=sel.value,i=FR.indexOf(c),dt=DATA[c]&&DATA[c].date;
  document.getElementById('prev').disabled=i>=0?i===0:!FR.some(n=>DATA[n].date<=dt);
  document.getElementById('next').disabled=i>=0?i===FR.length-1:!FR.some(n=>DATA[n].date>dt);}
-function renderAll(){const shown=[sel.value,...(sel2.value&&sel2.value!==sel.value?[sel2.value]:[])];header(shown);render(shown);arrows();
+/* Single model / Compare with (Tim, Dec 22). SOLO: the reader chose the single-model view, so the arrows keep it */
+let SOLO=false,last=['',''];/* last: the model and comparison shown when switching to the single-model view */
+const prevF=m=>{const i=FR.indexOf(m);if(i>=0)return i>0?FR[i-1]:FR[1]||'';return [...FR].reverse().find(n=>DATA[n].date<=DATA[m].date)||FR[0];};
+document.getElementById('one').onclick=()=>{if(!sel2.value)return;SOLO=true;last=[sel.value,sel2.value];sel2.value='';renderAll();};
+document.getElementById('two').onclick=()=>{if(sel2.value)return;SOLO=false;sel2.value=last[0]===sel.value&&DATA[last[1]]?last[1]:prevF(sel.value);renderAll();};
+function cmpState(){const two=!!sel2.value;document.getElementById('one').setAttribute('aria-pressed',String(!two));document.getElementById('two').setAttribute('aria-pressed',String(two));
+ sel2.style.display=two?'':'none';[...sel2.options].forEach(o=>{o.disabled=!!o.value&&o.value===sel.value;});}
+function renderAll(){if(sel2.value===sel.value)sel2.value='';cmpState();const shown=[sel.value,...(sel2.value&&sel2.value!==sel.value?[sel2.value]:[])];header(shown);render(shown);arrows();
  info.textContent='Hover over or tap a dot for the score behind it; click a benchmark name for Epoch\\u2019s page on it.';}
-sel.addEventListener('change',renderAll);sel2.addEventListener('change',renderAll);
+sel.addEventListener('change',()=>{if(sel2.value===sel.value)sel2.value=prevF(sel.value);renderAll();});sel2.addEventListener('change',()=>{SOLO=!sel2.value;renderAll();});
 const step=d=>{const c=sel.value,i=FR.indexOf(c);let j;
  if(i>=0)j=Math.min(FR.length-1,Math.max(0,i+d));
  else{const dt=DATA[c].date;j=d>0?FR.findIndex(n=>DATA[n].date>dt):FR.length-1-[...FR].reverse().findIndex(n=>DATA[n].date<=dt);if(j<0||j>=FR.length)j=d>0?FR.length-1:0;}
- sel.value=FR[j];sel2.value=j>0?FR[j-1]:'';renderAll();};/* arrows also compare with the previous frontier model (Tim, Nov 18) */
+ sel.value=FR[j];sel2.value=!SOLO&&j>0?FR[j-1]:'';renderAll();};/* arrows also compare with the previous frontier model (Tim, Nov 18) */
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
 let q=new URLSearchParams(location.search);try{const ps=new URLSearchParams(parent.location.search);if(ps.get('m'))q=ps;}catch(e){}
-if(SIMPLE||PAIR.length){document.querySelector('.ctl').style.display=SIMPLE?'none':'';document.querySelector('.ctl2').style.display=SIMPLE?'none':'';q=new URLSearchParams({m:PAIR[0],c:PAIR[1]});}
+if(SIMPLE||PAIR.length){document.querySelector('.ctl').style.display=SIMPLE?'none':'';document.querySelector('.ctl2').style.display=SIMPLE?'none':'';document.querySelector('.top').style.display=SIMPLE?'none':'';q=new URLSearchParams({m:PAIR[0],c:PAIR[1]});}
 /* the Epoch / XCI 0.1 toggle: switch the data, rebuild the menus, keep the chosen models where the other method shows them */
 function choose(m,c){if(m&&DATA[m]){sel.value=m;sel2.value=c&&DATA[c]?c:'';}
- else{sel.value=FR[FR.length-1];sel2.value=FR.length>1?FR[FR.length-2]:'';}}/* default: current frontier vs the previous one */
+ else{sel.value=FR[FR.length-1];sel2.value=!SOLO&&FR.length>1?FR[FR.length-2]:'';}}/* default: current frontier vs the previous one */
 function setMethod(x){MX=x&&Object.keys(XDATA).length>0;DATA=MX?XDATA:EDATA;B=MX?XB:EB;lists();fillAll();
  document.getElementById('mE').setAttribute('aria-pressed',String(!MX));document.getElementById('mX').setAttribute('aria-pressed',String(MX));
  document.getElementById('pub').style.display=MX?'none':'';document.getElementById('xnote').style.display=MX?'':'none';
@@ -409,7 +427,7 @@ if(Object.keys(XDATA).length&&!SIMPLE){document.getElementById('mth').style.disp
  document.getElementById('mE').onclick=()=>{if(!MX)return;const m=sel.value,c=sel2.value;setMethod(false);choose(m,c);renderAll();};
  document.getElementById('mX').onclick=()=>{if(MX)return;const m=sel.value,c=sel2.value;setMethod(true);choose(m,c);renderAll();};}
 if(q.get('x')==='1')setMethod(true);
-choose(q.get('m'),q.get('c'));
+choose(q.get('m'),q.get('c'));SOLO=!sel2.value;/* a link to a single model opens in that view */
 renderAll();
 document.getElementById('share').onclick=()=>{const st='m='+encodeURIComponent(sel.value)+(sel2.value?'&c='+encodeURIComponent(sel2.value):'')+(MX?'&x=1':'');let url=null;
  try{const pl=parent.location;if(/^https?:/.test(pl.protocol))url=pl.origin+pl.pathname+'?'+st+'#fig-panels';}catch(e){}

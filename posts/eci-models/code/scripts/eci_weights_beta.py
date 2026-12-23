@@ -18,8 +18,10 @@ Writing s_mb(Ct) = w_mb (chat_mb - Ct) gives the exact identity
     Ct_m = sum_b w_mb chat_mb / sum_b w_mb,   w_mb = s_mb(Ct_m) / (chat_mb - Ct_m) > 0.
 Its linearized form is the Fisher information of one score,
     w_mb ~ [a_b mu (1 - mu)]^2 k_b^2 [psi'(mu k_b) + psi'((1 - mu) k_b)]  ~  a_b^2 mu (1 - mu) / (4 sigma_b^2),
-against [a_b mu (1 - mu)]^2 under least squares. Ct_m is close to Epoch's published ECI (a posterior mean
-that also averages over the benchmarks' uncertainty) but not equal to it; the files carry both.
+against [a_b mu (1 - mu)]^2 under least squares. Ct_m is close to Epoch's published ECI but not equal to it: the
+ECI is a posterior mean, which exceeds the best-fitting capability Ct_m when the likelihood has a longer tail upward
+(few scores, several of them near 100%), and it also averages over the benchmarks' uncertainty. C_mean is the mean
+capability given the same fixed curves (Epoch's prior on C is flat), so C_mean - ECI leaves only the latter.
 
 Censoring (Epoch's model since Dec 21, 2026; used when the fit's diagnostics.json has censor_bounds, else scores are
 clipped to 0.1%-99.9% as before): a score below 5% or above 95% enters only through P(Y < 0.05) or P(Y > 0.95), so,
@@ -29,7 +31,7 @@ where the weighted average counts it, Ct + s / w with w the observed information
 bracket (then w = s / (reading - Ct)). For every other score reading_ECI = implied_ECI.
 
 Outputs (current directory), same layout as scripts/eci_weights.py:
-  eci_benchmark_weights.csv  model, date, ECI (published), Ct, benchmark, performance, phat (mu at the
+  eci_benchmark_weights.csv  model, date, ECI (published), Ct, C_mean, benchmark, performance, phat (mu at the
                              published ECI), implied_ECI (chat, or the bracket), curve_ECI (D + logit(y)/a), share,
                              w_lin, reading_ECI, bound (0 or 1 for a score censored below or above, else blank)
   benchmark_curves_eci.csv   benchmark, mid_eci, alpha_eci, sigma, kappa, eci_at_10/25/75/90
@@ -102,6 +104,17 @@ assert (tot(lo) > 0).all() and (tot(hi) < 0).all()
 Ct = bisect(tot, lo, hi)
 d["Ct"] = Ct[codes]
 C = d.Ct.to_numpy()
+# C_mean: each model's mean capability under the same likelihood, curves fixed, flat prior
+off = np.arange(-100, 100.1, 0.25)
+ll = np.empty((len(d), len(off)))
+for sel, bnd, yy, lim in ((bound < 0, -1, y, BD or (CLIP, 1 - CLIP)), (bound >= 0, None, raw, BD)):
+    if sel.any():
+        ll[sel] = cb.loglik(yy[sel, None], bound[sel, None] if bnd is None else bnd, C[sel, None] + off, D[sel, None], a[sel, None], k[sel, None], lim)
+lm = np.zeros((len(models), len(off)))
+np.add.at(lm, codes, ll)
+pm = np.exp(lm - lm.max(1, keepdims=True))
+d["C_mean"] = (Ct + (pm * off).sum(1) / pm.sum(1))[codes]
+
 s = pull(C)
 reading = d.implied_ECI.to_numpy().copy()
 cen = bound >= 0
@@ -129,7 +142,7 @@ dev = (dev.Ct - dev.ECI).abs()
 print(f"identity check (sum share*chat - Ct): max {recon.max():.2e}")
 print(f"|Ct - published ECI|: median {dev.median():.3f}, max {dev.max():.3f} ({dev.idxmax()})")
 
-out = d[["model", "date", "ECI", "Ct", "benchmark", "performance", "phat", "implied_ECI", "curve_ECI", "share", "w_lin", "reading_ECI", "bound"]].copy()
+out = d[["model", "date", "ECI", "Ct", "C_mean", "benchmark", "performance", "phat", "implied_ECI", "curve_ECI", "share", "w_lin", "reading_ECI", "bound"]].copy()
 out["bound"] = out.bound.map({0: "0", 1: "1", -1: ""})
 out.sort_values(["date", "model", "share"], ascending=[True, True, False]).to_csv("eci_benchmark_weights.csv", index=False)
 for q in (0.1, 0.25, 0.75, 0.9):
