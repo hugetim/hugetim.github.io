@@ -1,2 +1,2 @@
 rate,n_read_min,n_read_max,recon_median,recon_max,recon_max_model,recon_n_over_0_1,method,sigma_min,sigma_min_bench,sigma_max,sigma_max_bench,sigma_median,recon_max_tool,censor_lower,censor_upper
-14.0,4,30,0.07248449294317538,2.4562341960981513,PaLM 2-L,117,beta,0.04083355312514143,METR Time Horizons,0.16965422752814538,MirrorCode,0.09592357547539422,,0.05,0.95
+14.0,4,30,0.07534653054044327,2.136421776147685,PaLM 2-L,122,beta,0.040843998361741456,METR Time Horizons,0.16955975934180276,MirrorCode,0.09583562099139799,,0.05,0.95
