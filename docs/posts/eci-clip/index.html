@@ -4127,6 +4127,75 @@ window.addEventListener('message', e => {
 <li id="fn21"><p>The average shift relative to Epoch for models at ECI 150+ is a little larger, however: 0.50 ECI points. And the 6.1 Sol − Astra ECI difference is −0.55, against −0.41 for XB.<a href="#fnref21" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section></div></main> <!-- /main -->
+<!-- Google Analytics for blog posts only (included by posts/_metadata.yml). Quarto's google-analytics and
+     cookie-consent options cover the whole site, so this does both jobs here. In European time zones (EU/UK consent
+     rules), or if the time zone is unknown, nothing loads from Google Analytics until the reader agrees. Elsewhere
+     visits are recorded without asking. Either way the footer link changes the choice, kept in localStorage. -->
+<div id="analytics-banner" role="region" aria-label="Analytics cookies" hidden="">
+  <p>If you agree, this blog uses Google Analytics cookies to see how many people visit, how they got here and what they read.</p>
+  <button type="button" class="btn btn-sm btn-primary" data-choice="yes">I agree</button>
+  <button type="button" class="btn btn-sm btn-primary" data-choice="no">I decline</button>
+</div>
+<style>
+#analytics-banner { position: fixed; right: 1rem; bottom: 1rem; z-index: 1050; max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem; background: #f2f2f2; color: #111; border: 1px solid #ccc; }
+#analytics-banner p { margin: 0 0 .75rem; }
+@media print { #analytics-banner { display: none; } }
+</style>
+<script>
+(function () {
+  var ID = 'G-XM8NL42QKF', KEY = 'analytics-consent', loaded = false;
+  var banner = document.getElementById('analytics-banner');
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function askFirst() {
+    var tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    // Europe, EU/EEA territory in other zones, and UTC (what some privacy browsers report)
+    return !tz || /^(Europe|Arctic)\/|^(Etc\/)?(UTC|GMT|UCT|Zulu|Universal|Greenwich)$|^Atlantic\/(Azores|Canary|Faroe|Faeroe|Madeira|Reykjavik)$|^Asia\/(Nicosia|Famagusta)$|^Africa\/Ceuta$|^America\/(Cayenne|Guadeloupe|Marigot|Martinique)$|^Indian\/(Mayotte|Reunion)$|^(CET|MET|EET|WET|GB|GB-Eire|Eire|Portugal|Poland|Iceland)$/.test(tz);
+  }
+  function load() {
+    window['ga-disable-' + ID] = false;
+    if (loaded) return;
+    loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', ID);
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
+    document.head.appendChild(s);
+  }
+  function stop() {
+    window['ga-disable-' + ID] = true;
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (!/^_ga/.test(name)) return;
+      ['', '; domain=' + location.hostname].forEach(function (d) {
+        document.cookie = name + '=; Max-Age=0; path=/' + d;
+      });
+    });
+  }
+  banner.addEventListener('click', function (e) {
+    var choice = e.target.getAttribute('data-choice');
+    if (!choice) return;
+    try { localStorage.setItem(KEY, choice); } catch (err) {}
+    banner.hidden = true;
+    if (choice === 'yes') load(); else stop();
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var link = document.createElement('a');
+    link.href = '#';
+    link.id = 'analytics-preferences';
+    link.textContent = 'Cookie preferences';
+    link.addEventListener('click', function (e) { e.preventDefault(); banner.hidden = false; banner.querySelector('button').focus(); });
+    (document.querySelector('.nav-footer-center') || document.body).appendChild(link);
+  });
+  var choice = saved();
+  if (choice === "yes" || (choice !== "no" && !askFirst())) load();
+  else if (choice !== "no") banner.hidden = false;
+})();
+</script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

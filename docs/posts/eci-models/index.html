@@ -274,6 +274,75 @@ window.addEventListener('message', e => {
 <li id="fn2"><p><a href="#eq-weight" class="quarto-xref">Equation&nbsp;2</a> approximates the information a score carries about <span class="math inline">\(C_m\)</span> under Epoch’s likelihood, <span class="math inline">\([\alpha_b y_{mb} (1 - y_{mb})]^2 \kappa_b^2 [\psi'(y_{mb} \kappa_b) + \psi'((1 - y_{mb}) \kappa_b)]\)</span> with <span class="math inline">\(\kappa_b = 1 / (4 \sigma_b^2) - 1\)</span> and <span class="math inline">\(\psi'\)</span> the <a href="https://en.wikipedia.org/wiki/Trigamma_function">trigamma function</a>. The weight shares shown in <a href="#fig-panels" class="quarto-xref">Figure&nbsp;1</a> are exact: each is the score’s pull on <span class="math inline">\(C_m\)</span> divided by its distance <span class="math inline">\(\tilde{C}_{mb} - C_m\)</span>, which makes the weighted average the capability that best fits the model’s scores given every benchmark’s fitted curve and scatter; the expression above is their value for a score whose implied ECI is close to <span class="math inline">\(C_m\)</span>. A score beyond 5% or 95% has no single <span class="math inline">\(\tilde{C}_{mb}\)</span>, so it is counted at <span class="math inline">\(C_m\)</span> plus its pull divided by the rate at which that pull fades as <span class="math inline">\(C_m\)</span> moves toward it (or at the end of its range, if that is farther from <span class="math inline">\(C_m\)</span>). Epoch’s ECI is instead the average of the plausible capabilities, which is higher than the best-fitting one for a model with few scores, several of them near 100%. It also averages over uncertainty in the benchmark curves. So the two differ slightly: by 0.04 points for the median model at ECI 150 and above, and at most 0.59. (Epoch does not publish <span class="math inline">\(\sigma_b\)</span> updates, so the values here come from a refit of Epoch’s <a href="https://github.com/epoch-research/eci-public">published model</a>, which reproduces its ECI to within sampling error.)<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section></div></main> <!-- /main -->
+<!-- Google Analytics for blog posts only (included by posts/_metadata.yml). Quarto's google-analytics and
+     cookie-consent options cover the whole site, so this does both jobs here. In European time zones (EU/UK consent
+     rules), or if the time zone is unknown, nothing loads from Google Analytics until the reader agrees. Elsewhere
+     visits are recorded without asking. Either way the footer link changes the choice, kept in localStorage. -->
+<div id="analytics-banner" role="region" aria-label="Analytics cookies" hidden="">
+  <p>If you agree, this blog uses Google Analytics cookies to see how many people visit, how they got here and what they read.</p>
+  <button type="button" class="btn btn-sm btn-primary" data-choice="yes">I agree</button>
+  <button type="button" class="btn btn-sm btn-primary" data-choice="no">I decline</button>
+</div>
+<style>
+#analytics-banner { position: fixed; right: 1rem; bottom: 1rem; z-index: 1050; max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem; background: #f2f2f2; color: #111; border: 1px solid #ccc; }
+#analytics-banner p { margin: 0 0 .75rem; }
+@media print { #analytics-banner { display: none; } }
+</style>
+<script>
+(function () {
+  var ID = 'G-XM8NL42QKF', KEY = 'analytics-consent', loaded = false;
+  var banner = document.getElementById('analytics-banner');
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function askFirst() {
+    var tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    // Europe, EU/EEA territory in other zones, and UTC (what some privacy browsers report)
+    return !tz || /^(Europe|Arctic)\/|^(Etc\/)?(UTC|GMT|UCT|Zulu|Universal|Greenwich)$|^Atlantic\/(Azores|Canary|Faroe|Faeroe|Madeira|Reykjavik)$|^Asia\/(Nicosia|Famagusta)$|^Africa\/Ceuta$|^America\/(Cayenne|Guadeloupe|Marigot|Martinique)$|^Indian\/(Mayotte|Reunion)$|^(CET|MET|EET|WET|GB|GB-Eire|Eire|Portugal|Poland|Iceland)$/.test(tz);
+  }
+  function load() {
+    window['ga-disable-' + ID] = false;
+    if (loaded) return;
+    loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', ID);
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
+    document.head.appendChild(s);
+  }
+  function stop() {
+    window['ga-disable-' + ID] = true;
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (!/^_ga/.test(name)) return;
+      ['', '; domain=' + location.hostname].forEach(function (d) {
+        document.cookie = name + '=; Max-Age=0; path=/' + d;
+      });
+    });
+  }
+  banner.addEventListener('click', function (e) {
+    var choice = e.target.getAttribute('data-choice');
+    if (!choice) return;
+    try { localStorage.setItem(KEY, choice); } catch (err) {}
+    banner.hidden = true;
+    if (choice === 'yes') load(); else stop();
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var link = document.createElement('a');
+    link.href = '#';
+    link.id = 'analytics-preferences';
+    link.textContent = 'Cookie preferences';
+    link.addEventListener('click', function (e) { e.preventDefault(); banner.hidden = false; banner.querySelector('button').focus(); });
+    (document.querySelector('.nav-footer-center') || document.body).appendChild(link);
+  });
+  var choice = saved();
+  if (choice === "yes" || (choice !== "no" && !askFirst())) load();
+  else if (choice !== "no") banner.hidden = false;
+})();
+</script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

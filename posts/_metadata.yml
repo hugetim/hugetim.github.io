@@ -10,6 +10,7 @@ title-block-banner: false
 format:
   html:
     code-tools: true
+    include-after-body: _analytics.html
     comments:
       giscus:
         repo: hugetim/hugetim.github.io
