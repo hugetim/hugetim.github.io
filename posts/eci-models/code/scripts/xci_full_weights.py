@@ -11,7 +11,7 @@ posterior draws with p(y' | theta) / p(y | theta), divided by the distance from 
 circle) to that point. Draws' effective sample size under the reweighting is reported per row (ess). Uses every ECI_FULL_THIN-th draw
 (default 2); only the models the chart lists.
 
-Inputs (environment): ECI_XCI (draws.npz, diagnostics.json). Current directory: eci_benchmark_weights_xci.csv,
+Inputs (environment): ECI_XCI (draws.npz, diagnostics.json). Current directory: eci_benchmark_weights.csv, eci_benchmark_weights_xci.csv,
 benchmark_curves_xci.csv (scripts/xci_weights.py). Output: eci_full_weights_xci.csv  model, benchmark, full_w,
 full_se (4 blocks of draws), ess (0%/100% only).
 """
@@ -63,7 +63,8 @@ def chat_v(y, c):
 
 # Only the models post 1A's chart lists (its rule in viz/build_models.py: frontier models since GPT-4, plus models
 # released since GPT-5 within 10 points of the frontier at release), to keep the daily build fast.
-m = w.groupby("model").agg(ECI=("ECI", "first"), date=("date", "first")).reset_index()
+# By ECI, not XCI: both views list the same models (Tim, Dec 29, 2026).
+m = pd.read_csv("eci_benchmark_weights.csv", parse_dates=["date"]).groupby("model").agg(ECI=("ECI", "first"), date=("date", "first")).reset_index()
 m = m[m.date >= "2023-03-14"].sort_values(["date", "ECI"], ascending=[True, False])
 fr = m[m.ECI > m.ECI.shift(1).cummax().fillna(-np.inf)]
 m["gap"] = m.ECI.cummax() - m.ECI

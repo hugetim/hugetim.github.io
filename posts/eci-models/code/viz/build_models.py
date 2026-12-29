@@ -143,7 +143,8 @@ def model_data(w, ci, models, fr, gap, bench, lo_col, hi_col):
 data = model_data(w, ci, models, fr, gap, bench, "eci_ci_low", "eci_ci_high")
 
 # XCI 0.1 (Nov 17, 2026): the same tool under XCI 0.1's fit and likelihood (scripts/xci_weights.py), behind a toggle.
-# Its own frontier and near-frontier models, curves, readings, weights and ribbons (each benchmark's Fisher
+# The same models as the Epoch view (its list, by ECI), so a comparison can always be toggled (Tim, Dec 29, 2026); its
+# own frontier labels and gaps, curves, readings, weights and ribbons (each benchmark's Fisher
 # information along the ribbon, scaled so the largest peak is 1). Not in the fixed-pair version.
 XDATA, XB = {}, {}
 _xw, _xc = "eci_benchmark_weights_xci.csv", "benchmark_curves_xci.csv"
@@ -160,8 +161,13 @@ if not PAIR and os.path.exists(_xw) and os.path.exists(_xc):
     xm = xm[xm.date >= "2023-03-14"].sort_values(["date", "ECI"], ascending=[True, False])
     xfr = xm[xm.ECI > xm.ECI.shift(1).cummax().fillna(-np.inf)]
     xm["gap"] = xm.ECI.cummax() - xm.ECI
-    xnear = xm[~xm.model.isin(xfr.model) & (xm.date >= NEAR_FROM) & (xm.gap <= NEAR_GAP)]
-    xmodels = list(xfr.model) + list(xnear.model)
+    xmodels = models
+    lost = [x for x in xmodels if x not in set(xw.model)]
+    if lost:
+        sys.exit(f"models in the Epoch view without an XCI estimate, so the toggle would drop them: {lost}")
+    off = [x for x in xfr.model if x not in set(xmodels)]
+    if off:  # an XCI frontier model that is neither on the ECI frontier nor near it
+        print("WARNING: XCI frontier models not listed in the chart, which lists models by ECI:", off, file=sys.stderr)
     for b in sorted(set(xw[xw.model.isin(xmodels)].benchmark)):
         base = bench.get(b) or {"name": pages.loc[b].display if b in pages.index else b,
                                 "short": (pages.loc[b].short if isinstance(pages.loc[b].short, str) else pages.loc[b].display)
