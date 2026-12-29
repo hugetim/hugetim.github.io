@@ -47,7 +47,7 @@ DMAX = round(w.ECI.max(), 1)
 m = w.groupby("model").agg(ECI=("ECI", "first"), date=("date", "first")).reset_index()
 m = m[m.date >= "2023-03-14"].sort_values(["date", "ECI"], ascending=[True, False])
 fr = m[m.ECI > m.ECI.shift(1).cummax().fillna(-np.inf)]
-NEAR_GAP, NEAR_FROM = 8.0, "2025-08-07"  # within 8 points of the frontier at release; released since GPT-5
+NEAR_GAP, NEAR_FROM = 10.0, "2025-08-07"  # within 10 points of the frontier at release; released since GPT-5
 m["gap"] = m.ECI.cummax() - m.ECI  # sorted by date, then ECI descending, so same-day releases count
 near = m[~m.model.isin(fr.model) & (m.date >= NEAR_FROM) & (m.gap <= NEAR_GAP)]
 gap = dict(zip(m.model, m.gap))
@@ -227,7 +227,7 @@ note = (("A model's ECI is, to within a few tenths of a point, a weighted averag
         ("A model's ECI is a weighted average of the ECIs its individual benchmark scores imply (dots). "
          "Weights depend on how steep each benchmark's curve is where the model sits; flat or saturated benchmarks count little. ")) + (
         "Both menus list frontier models and near-frontier models released since GPT-5 "
-        "(within 8 ECI points of the frontier at release; the number in parentheses is how far behind).")
+        "(within 10 ECI points of the frontier at release; the number in parentheses is how far behind).")
 if SIMPLE:
     note = ("Each row is a benchmark, with both models' scores on it, placed " +
             ("at the ECI each score implies under Epoch's model, " if RULER == "implied" else "where they fall on the benchmark's fitted curve, ") +

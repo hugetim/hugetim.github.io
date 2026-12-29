@@ -62,12 +62,12 @@ def chat_v(y, c):
 
 
 # Only the models post 1A's chart lists (its rule in viz/build_models.py: frontier models since GPT-4, plus models
-# released since GPT-5 within 8 points of the frontier at release), to keep the daily build fast.
+# released since GPT-5 within 10 points of the frontier at release), to keep the daily build fast.
 m = w.groupby("model").agg(ECI=("ECI", "first"), date=("date", "first")).reset_index()
 m = m[m.date >= "2023-03-14"].sort_values(["date", "ECI"], ascending=[True, False])
 fr = m[m.ECI > m.ECI.shift(1).cummax().fillna(-np.inf)]
 m["gap"] = m.ECI.cummax() - m.ECI
-shown = set(fr.model) | set(m[(m.date >= "2025-08-07") & (m.gap <= 8.0)].model)
+shown = set(fr.model) | set(m[(m.date >= "2025-08-07") & (m.gap <= 10.0)].model)
 w = w[w.model.isin(Mi) & w.benchmark.isin(Bi) & w.model.isin(shown)].reset_index(drop=True)
 inner = w.bound.isna().to_numpy()
 cw = cv.loc[w.benchmark]
