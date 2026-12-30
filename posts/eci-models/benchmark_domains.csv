@@ -1,4 +1,5 @@
 benchmark,epoch_key,epoch_title,slug,category,domains,evaluator
+AA-Omniscience,aa-omniscience,AA-Omniscience v1.1,aa-omniscience,,World knowledge,benchmark-creator
 ANLI,adversarial-nli,Adversarial NLI,adversarial-nli,,Language understanding,model-developer
 APEX-Agents,apex-agents,APEX-Agents,apex-agents,Agents,Agent,benchmark-creator
 ARC AI2,arc-ai2,ARC AI2,arc-ai2,,Science; World knowledge,model-developer
