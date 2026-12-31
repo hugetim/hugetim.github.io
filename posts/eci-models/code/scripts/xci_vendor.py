@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 XCI_URL = "https://github.com/hugetim/xci.git"
-XCI_COMMIT = "b6e742e47a51128c843de7087fcda48238a86edd"  # v0.1.3 (Epoch's sampling procedure, --min-draws; model unchanged)
+XCI_COMMIT = "4587cb63c03ec714d0cdf275f711d469766d0d08"  # v0.1.4 (a dense run with divergences is rerun with smaller steps, no cold fit; model unchanged)
 XCI_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vendor", "xci"))
 
 
