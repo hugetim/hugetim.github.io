@@ -8,7 +8,7 @@ execute:
   warning: false
 resources:
   - eci_model_panels.html
-date-modified: 2026-12-31
+date-modified: 2027-01-02
 ---
 
 ```{python}
